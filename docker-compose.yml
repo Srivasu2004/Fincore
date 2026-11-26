@@ -1,0 +1,52 @@
+services:
+
+  api:
+    build: .
+    container_name: fincore-api
+
+    ports:
+      - "8000:8000"
+
+    environment:
+      APP_ENV: development
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your environment}
+      DATABASE_URL: sqlite:////app/data/fincore.db
+
+    volumes:
+      - fincore_data:/app/data
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
+
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+    restart: unless-stopped
+
+  frontend:
+    build: .
+    container_name: fincore-frontend
+
+    command:
+      - streamlit
+      - run
+      - frontend/app.py
+      - --server.address=0.0.0.0
+      - --server.port=8501
+
+    ports:
+      - "8501:8501"
+
+    depends_on:
+      api:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+volumes:
+  fincore_data:
